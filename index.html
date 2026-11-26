@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>반짝반짝 숨은그림 & 다른그림찾기 100단계</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-display: 'Jua', sans-serif;
+      --font-body: 'Noto Sans KR', sans-serif;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body {
+      font-family: var(--font-body);
+      background: linear-gradient(135deg, #fff1f5 0%, #eef6ff 50%, #f3e8ff 100%);
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+    .font-jua {
+      font-family: var(--font-display);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      70% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.95; }
+      50% { transform: scale(1.15); opacity: 0.45; }
+      100% { transform: scale(0.85); opacity: 0.95; }
+    }
+    @keyframes wobble {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+      75% { transform: translateX(-4px); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .anim-pop { animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .anim-hint { animation: pulseRing 1.1s infinite ease-in-out; transform-origin: center; transform-box: fill-box; }
+    .anim-wobble { animation: wobble 0.35s ease-in-out; }
+    .anim-float { animation: floatSlow 3s infinite ease-in-out; }
+
+    /* Custom Scrollbar for Stage Grid & Item Bar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,0.4); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: #f472b6; border-radius: 999px; }
+
+    .scene-card {
+      box-shadow: 0 10px 25px -5px rgba(109, 40, 217, 0.14), 0 4px 10px -2px rgba(236, 72, 153, 0.08);
+    }
+    .btn-3d {
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-3d:active {
+      transform: translateY(3px);
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-[100dvh] text-slate-800">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b-2 border-pink-100 px-3 py-2 sm:px-5 sm:py-2.5 shadow-sm">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+      <!-- Stage & Mode Badge -->
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="btn-stage-select" class="btn-3d flex items-center gap-1.5 bg-gradient-to-r from-pink-500 to-rose-500 text-white px-3 py-1.5 sm:px-4 sm:py-2 rounded-2xl shadow-md shadow-pink-200 font-jua text-base sm:text-lg shrink-0">
+          <span id="header-stage-num">1단계</span>
+          <span class="text-xs bg-white/25 px-1.5 py-0.5 rounded-lg">목록 ▾</span>
+        </button>
+        <div class="flex flex-col min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span id="header-mode-badge" class="text-xs sm:text-sm font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 shrink-0">
+              🔍 숨은그림찾기
+            </span>
+            <span id="header-diff-badge" class="hidden sm:inline-block text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
+              초급
+            </span>
+          </div>
+          <p id="header-theme-title" class="text-xs sm:text-sm font-bold text-slate-600 truncate mt-0.5">
+            티니핑 마법 성 마을
+          </p>
+        </div>
+      </div>
+
+      <!-- Progress & Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <!-- Found Counter -->
+        <div class="bg-emerald-50 border-2 border-emerald-200 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-2xl flex items-center gap-1.5">
+          <span class="text-sm sm:text-base">⭐</span>
+          <span id="header-progress" class="font-jua text-base sm:text-lg text-emerald-700">0 / 3</span>
+        </div>
+
+        <!-- Hint Button (Math Quiz Trigger) -->
+        <button id="btn-hint" class="btn-3d bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white px-3 py-1.5 sm:px-4 sm:py-2 rounded-2xl shadow-md shadow-amber-200 font-jua text-sm sm:text-base flex items-center gap-1">
+          <span>💡</span>
+          <span>힌트</span>
+        </button>
+
+        <!-- Sound Toggle -->
+        <button id="btn-sound" aria-label="소리 켜기/끄기" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 w-9 h-9 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center text-lg shadow-sm">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Floating Toast Feedback -->
+  <div id="toast-banner" class="fixed top-16 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div id="toast-content" class="bg-slate-800/90 text-white font-bold text-sm sm:text-base px-4 py-2 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap">
+      <span>😊</span>
+      <span id="toast-text">여기가 아니에요! 다시 찾아보세요</span>
+    </div>
+  </div>
+
+  <!-- Main Game Area -->
+  <main class="flex-1 flex flex-col justify-between max-w-5xl w-full mx-auto p-2.5 sm:p-4 gap-3">
+
+    <!-- Instruction Strip -->
+    <div class="bg-white/80 backdrop-blur-sm border border-pink-100 rounded-2xl px-3.5 py-2 flex items-center justify-between text-xs sm:text-sm text-slate-600 shadow-sm">
+      <div class="flex items-center gap-2">
+        <span class="text-base sm:text-lg" id="guide-icon">🧚‍♀️</span>
+        <span id="guide-text" class="font-bold text-slate-700">아래 목록에 있는 숨은 그림을 모두 터치해서 찾아보세요! (시간제한 없음)</span>
+      </div>
+      <button id="btn-reset-stage" class="text-xs font-bold text-slate-400 hover:text-pink-500 underline shrink-0 ml-2">
+        다시하기
+      </button>
+    </div>
+
+    <!-- Canvas / SVG Viewport Container -->
+    <div id="game-board-wrapper" class="flex-1 flex flex-col items-center justify-center w-full min-h-0">
+      <!-- Single View for Hidden Object Mode -->
+      <div id="single-scene-container" class="w-full max-w-2xl mx-auto">
+        <div class="scene-card relative w-full aspect-[4/3] bg-white rounded-3xl overflow-hidden border-4 border-white shadow-xl">
+          <div id="svg-host-single" class="w-full h-full"></div>
+        </div>
+      </div>
+
+      <!-- Dual View for Spot the Difference Mode -->
+      <div id="dual-scene-container" class="hidden w-full grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-4 max-w-4xl mx-auto">
+        <div class="scene-card relative w-full aspect-[4/3] bg-white rounded-3xl overflow-hidden border-4 border-sky-200 shadow-lg">
+          <span class="absolute top-2 left-2.5 z-10 bg-sky-500/90 text-white text-xs font-jua px-2.5 py-0.5 rounded-full shadow">원본 그림</span>
+          <div id="svg-host-left" class="w-full h-full"></div>
+        </div>
+        <div class="scene-card relative w-full aspect-[4/3] bg-white rounded-3xl overflow-hidden border-4 border-pink-200 shadow-lg">
+          <span class="absolute top-2 left-2.5 z-10 bg-pink-500/90 text-white text-xs font-jua px-2.5 py-0.5 rounded-full shadow">다른 그림</span>
+          <div id="svg-host-right" class="w-full h-full"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Target Tray (Hidden Object Items OR Spot-the-Difference Checkpoints) -->
+    <section class="bg-white/95 backdrop-blur-md border-2 border-purple-100 rounded-3xl p-2.5 sm:p-3.5 shadow-md">
+      <div class="flex items-center justify-between mb-2 px-1">
+        <span id="tray-title" class="font-jua text-sm sm:text-base text-purple-700 flex items-center gap-1.5">
+          <span>🎯</span> 찾을 보물 목록
+        </span>
+        <span class="text-xs text-slate-400 font-medium">힌트가 필요하면 상단 💡 버튼을 눌러주세요!</span>
+      </div>
+      <div id="target-tray" class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+        <!-- Dynamically populated target chips -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL 1: MATH QUIZ HINT MODAL ==================== -->
+  <div id="math-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="anim-pop bg-white w-full max-w-md rounded-3xl border-4 border-amber-300 shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="bg-gradient-to-r from-amber-400 to-orange-400 px-5 py-4 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">✏️</span>
+          <div>
+            <h2 class="font-jua text-xl leading-tight">수학 퀴즈 힌트 찬스!</h2>
+            <p class="text-xs text-amber-50 font-medium">초등 2~3학년 수학 2문제를 맞히면 힌트를 드려요!</p>
+          </div>
+        </div>
+        <button id="btn-close-math" class="w-8 h-8 rounded-full bg-white/25 hover:bg-white/40 flex items-center justify-center font-bold text-lg">✕</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 sm:p-6">
+        <!-- Progress Pills -->
+        <div class="flex items-center justify-center gap-3 mb-5">
+          <div id="math-step-1" class="px-4 py-1.5 rounded-full font-jua text-sm bg-amber-500 text-white shadow">
+            1번 문제
+          </div>
+          <div class="w-6 h-1 bg-slate-200 rounded-full"></div>
+          <div id="math-step-2" class="px-4 py-1.5 rounded-full font-jua text-sm bg-slate-100 text-slate-400">
+            2번 문제
+          </div>
+        </div>
+
+        <!-- Question Box -->
+        <div class="bg-amber-50/80 border-2 border-amber-200 rounded-2xl p-4 sm:p-5 text-center mb-4">
+          <span id="math-category-tag" class="inline-block text-xs font-bold text-amber-700 bg-amber-200/70 px-2.5 py-0.5 rounded-full mb-2">
+            덧셈과 뺄셈
+          </span>
+          <p id="math-question-text" class="font-jua text-2xl sm:text-3xl text-slate-800 leading-snug break-keep">
+            47 + 38 = ?
+          </p>
+        </div>
+
+        <!-- Answer Input & Submit -->
+        <form id="math-form" class="flex flex-col gap-3">
+          <div class="flex gap-2">
+            <input
+              id="math-answer-input"
+              type="number"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              placeholder="정답 숫자 입력"
+              required
+              class="flex-1 text-center font-jua text-2xl py-3 px-4 rounded-2xl border-2 border-slate-300 focus:border-amber-500 focus:outline-none bg-slate-50"
+            />
+            <button type="submit" class="btn-3d bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-jua text-xl px-6 py-3 rounded-2xl shadow-md shadow-emerald-200">
+              확인!
+            </button>
+          </div>
+          <p id="math-feedback" class="text-center text-sm font-bold min-h-[20px] text-rose-500"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: STAGE CLEAR MODAL ==================== -->
+  <div id="clear-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="anim-pop bg-white w-full max-w-md rounded-3xl border-4 border-pink-300 shadow-2xl p-6 text-center relative overflow-hidden">
+      <div class="text-5xl sm:text-6xl mb-2 anim-float">🎉🏆🎉</div>
+      <h2 id="clear-title" class="font-jua text-3xl text-pink-600 mb-1">1단계 성공!</h2>
+      <p id="clear-subtitle" class="text-sm sm:text-base text-slate-600 font-bold mb-5">
+        모든 숨은 그림을 멋지게 찾아냈어요!
+      </p>
+
+      <div class="bg-gradient-to-r from-pink-50 to-purple-50 rounded-2xl p-4 mb-6 border border-pink-100">
+        <div class="flex justify-around items-center">
+          <div>
+            <p class="text-xs text-slate-500 font-bold">클리어한 단계</p>
+            <p id="clear-stat-stage" class="font-jua text-xl text-purple-700">1 / 100 단계</p>
+          </div>
+          <div class="h-8 w-px bg-pink-200"></div>
+          <div>
+            <p class="text-xs text-slate-500 font-bold">다음 도전 모드</p>
+            <p id="clear-next-mode" class="font-jua text-xl text-sky-600">👀 다른그림찾기</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <button id="btn-clear-stages" class="btn-3d flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-jua text-lg py-3 rounded-2xl">
+          단계 선택
+        </button>
+        <button id="btn-next-stage" class="btn-3d flex-[2] bg-gradient-to-r from-pink-500 via-rose-500 to-amber-500 text-white font-jua text-xl py-3.5 rounded-2xl shadow-lg shadow-pink-200">
+          다음 단계로 출발! 🚀
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: STAGE SELECT MODAL (1~100) ==================== -->
+  <div id="stage-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-5">
+    <div class="anim-pop bg-white w-full max-w-2xl max-h-[88dvh] flex flex-col rounded-3xl border-4 border-purple-300 shadow-2xl overflow-hidden">
+      <!-- Header -->
+      <div class="bg-gradient-to-r from-purple-500 to-pink-500 px-5 py-4 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="font-jua text-xl sm:text-2xl">🗺️ 100단계 모험 지도</h2>
+          <p class="text-xs text-purple-100">홀수 단계: 숨은그림찾기 🔍 | 짝수 단계: 다른그림찾기 👀</p>
+        </div>
+        <button id="btn-close-stage" class="w-9 h-9 rounded-full bg-white/25 hover:bg-white/40 flex items-center justify-center font-bold text-lg">✕</button>
+      </div>
+
+      <!-- Difficulty Filter Tabs -->
+      <div class="flex gap-1.5 p-3 bg-purple-50 border-b border-purple-100 overflow-x-auto shrink-0">
+        <button data-range="1-20" class="stage-tab px-3 py-1.5 rounded-xl font-jua text-sm bg-purple-600 text-white shrink-0">1~20 (초급)</button>
+        <button data-range="21-40" class="stage-tab px-3 py-1.5 rounded-xl font-jua text-sm bg-white text-slate-600 shrink-0">21~40 (중급1)</button>
+        <button data-range="41-60" class="stage-tab px-3 py-1.5 rounded-xl font-jua text-sm bg-white text-slate-600 shrink-0">41~60 (중급2)</button>
+        <button data-range="61-80" class="stage-tab px-3 py-1.5 rounded-xl font-jua text-sm bg-white text-slate-600 shrink-0">61~80 (고급)</button>
+        <button data-range="81-100" class="stage-tab px-3 py-1.5 rounded-xl font-jua text-sm bg-white text-slate-600 shrink-0">81~100 (마스터)</button>
+      </div>
+
+      <!-- Stage Grid -->
+      <div id="stage-grid" class="p-4 grid grid-cols-4 sm:grid-cols-5 gap-2.5 overflow-y-auto flex-1">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. SOUND ENGINE (Web Audio API - No External Files Required)
+     * ============================================================================
+     */
+    const SoundFX = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume();
+        }
+      }
+
+      function playTone(freq, type, duration, delay = 0, vol = 0.18) {
+        if (muted) return;
+        ensureCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + duration);
+      }
+
+      return {
+        toggleMute() {
+          muted = !muted;
+          return muted;
+        },
+        isMuted: () => muted,
+        find() {
+          playTone(523.25, 'sine', 0.14, 0, 0.22);    // C5
+          playTone(659.25, 'sine', 0.16, 0.08, 0.22); // E5
+          playTone(783.99, 'triangle', 0.25, 0.16, 0.25); // G5
+        },
+        miss() {
+          playTone(220, 'sine', 0.12, 0, 0.12);
+          playTone(185, 'sine', 0.16, 0.09, 0.12);
+        },
+        hint() {
+          playTone(587.33, 'triangle', 0.15, 0, 0.2);
+          playTone(880, 'triangle', 0.3, 0.12, 0.22);
+        },
+        clear() {
+          const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+          const times = [0, 0.1, 0.2, 0.32, 0.48, 0.6];
+          notes.forEach((n, i) => playTone(n, 'triangle', 0.28, times[i], 0.22));
+        },
+        click() {
+          playTone(440, 'sine', 0.07, 0, 0.1);
+        }
+      };
+    })();
+
+    /**
+     * ============================================================================
+     * 2. DETERMINISTIC PRNG (Seeded Random for Reproducible 100 Stages)
+     * ============================================================================
+     */
+    function createRNG(seed) {
+      let s = seed % 2147483647;
+      if (s <= 0) s += 2147483646;
+      return function () {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+    }
+
+    /**
+     * ============================================================================
+     * 3. THEMES & RICH ILLUSTRATED VECTOR BACKGROUNDS (10 Distinct Worlds)
+     *    Inspired by Teenieping magical kingdoms, Poli rescue towns & scenic nature
+     * ============================================================================
+     */
+    const WORLD_THEMES = [
+      {
+        id: 'teenie_castle',
+        name: '티니핑 하트 마법 성',
+        sky: ['#ffd6e7', '#ffeef6', '#e0f2fe'],
+        ground: ['#86efac', '#4ade80'],
+        accent: '#ec4899',
+        motif: 'castle'
+      },
+      {
+        id: 'poli_town',
+        name: '브룸스타운 구조대 마을',
+        sky: ['#bae6fd', '#e0f2fe', '#fef9c3'],
+        ground: ['#94a3b8', '#64748b'],
+        accent: '#0284c7',
+        motif: 'town'
+      },
+      {
+        id: 'cherry_park',
+        name: '봄바람 벚꽃 피크닉 공원',
+        sky: ['#fce7f3', '#fff1f2', '#fef3c7'],
+        ground: ['#bbf7d0', '#86efac'],
+        accent: '#f43f5e',
+        motif: 'sakura'
+      },
+      {
+        id: 'coral_ocean',
+        name: '인어공주 산호초 바닷속',
+        sky: ['#67e8f9', '#22d3ee', '#0284c7'],
+        ground: ['#fde68a', '#fcd34d'],
+        accent: '#06b6d4',
+        motif: 'ocean'
+      },
+      {
+        id: 'candy_land',
+        name: '달콤한 마카롱 디저트 왕국',
+        sky: ['#f3e8ff', '#fae8ff', '#ffe4e6'],
+        ground: ['#fbcfe8', '#f9a8d4'],
+        accent: '#c026d3',
+        motif: 'candy'
+      },
+      {
+        id: 'sunset_beach',
+        name: '노을빛 야자수 해변가',
+        sky: ['#fdba74', '#fda4af', '#fde047'],
+        ground: ['#fef08a', '#facc15'],
+        accent: '#ea580c',
+        motif: 'beach'
+      },
+      {
+        id: 'magic_forest',
+        name: '반딧불이 요정 버섯 숲',
+        sky: ['#a7f3d0', '#d1fae5', '#fef3c7'],
+        ground: ['#34d399', '#10b981'],
+        accent: '#059669',
+        motif: 'forest'
+      },
+      {
+        id: 'amusement_park',
+        name: '무지개 회전목마 놀이동산',
+        sky: ['#93c5fd', '#dbeafe', '#fef08a'],
+        ground: ['#a3e635', '#84cc16'],
+        accent: '#eab308',
+        motif: 'park'
+      },
+      {
+        id: 'snow_village',
+        name: '눈꽃 썰매 겨울 산타마을',
+        sky: ['#c7d2fe', '#e0e7ff', '#f8fafc'],
+        ground: ['#f1f5f9', '#e2e8f0'],
+        accent: '#4f46e5',
+        motif: 'snow'
+      },
+      {
+        id: 'space_station',
+        name: '별빛 은하수 우주 탐험대',
+        sky: ['#1e1b4b', '#312e81', '#4c1d95'],
+        ground: ['#6366f1', '#4338ca'],
+        accent: '#fbbf24',
+        motif: 'space'
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * 4. CUTE CARTOON OBJECT & CHARACTER LIBRARY (SVG Generators)
+     * ============================================================================
+     */
+    const ITEM_CATALOG = [
+      { id: 'crown', name: '마법 왕관', emoji: '👑', color: '#facc15' },
+      { id: 'wand', name: '하트 요술봉', emoji: '🪄', color: '#f472b6' },
+      { id: 'police_car', name: '구조대 경찰차', emoji: '🚓', color: '#3b82f6' },
+      { id: 'fire_truck', name: '용감한 소방차', emoji: '🚒', color: '#ef4444' },
+      { id: 'heli', name: '구조 헬리콥터', emoji: '🚁', color: '#22c55e' },
+      { id: 'ribbon', name: '왕리본 핀', emoji: '🎀', color: '#fb7185' },
+      { id: 'cupcake', name: '딸기 컵케이크', emoji: '🧁', color: '#f43f5e' },
+      { id: 'star_gem', name: '반짝 별보석', emoji: '⭐', color: '#eab308' },
+      { id: 'bunny', name: '귀여운 토끼', emoji: '🐰', color: '#f8fafc' },
+      { id: 'bear', name: '곰돌이 인형', emoji: '🧸', color: '#d97706' },
+      { id: 'icecream', name: '무지개 아이스크림', emoji: '🍦', color: '#ec4899' },
+      { id: 'balloon', name: '하트 풍선', emoji: '🎈', color: '#ef4444' },
+      { id: 'mushroom', name: '점박이 버섯', emoji: '🍄', color: '#dc2626' },
+      { id: 'butterfly', name: '호랑나비', emoji: '🦋', color: '#38bdf8' },
+      { id: 'rocket', name: '꼬마 로켓', emoji: '🚀', color: '#6366f1' },
+      { id: 'clover', name: '네잎클로버', emoji: '🍀', color: '#16a34a' },
+      { id: 'donut', name: '초코 도넛', emoji: '🍩', color: '#b45309' },
+      { id: 'gem', name: '다이아몬드', emoji: '💎', color: '#06b6d4' },
+      { id: 'flower', name: '해바라기', emoji: '🌻', color: '#f59e0b' },
+      { id: 'duck', name: '노란 오리', emoji: '🐤', color: '#fde047' }
+    ];
+
+    /**
+     * Renders crisp, detailed SVG artwork for any item ID at (0,0) normalized to ~[-24..24]
+     */
+    function renderItemSVG(itemId, variant = 0) {
+      const hueShift = variant === 1 ? 'filter="hue-rotate(55deg)"' : (variant === 2 ? 'filter="hue-rotate(-55deg)"' : '');
+      const scaleX = variant === 3 ? 'transform="scale(-1, 1)"' : '';
+      let inner = '';
+
+      switch (itemId) {
+        case 'crown':
+          inner = `
+            <path d="M-18 10 L-20 -10 L-8 0 L0 -15 L8 0 L20 -10 L18 10 Z" fill="#facc15" stroke="#ca8a04" stroke-width="2.5" stroke-linejoin="round"/>
+            <rect x="-18" y="8" width="36" height="6" rx="3" fill="#eab308" stroke="#a16207" stroke-width="2"/>
+            <circle cx="0" cy="-3" r="3.5" fill="#ec4899"/>
+            <circle cx="-11" cy="2" r="2.5" fill="#38bdf8"/>
+            <circle cx="11" cy="2" r="2.5" fill="#38bdf8"/>
+          `;
+          break;
+        case 'wand':
+          inner = `
+            <rect x="-2.5" y="-4" width="5" height="26" rx="2.5" transform="rotate(25)" fill="#f472b6" stroke="#be185d" stroke-width="1.8"/>
+            <path d="M0 -18 C-6 -24 -16 -18 -12 -9 C-8 -2 0 4 0 4 C0 4 8 -2 12 -9 C16 -18 6 -24 0 -18 Z" fill="#fb7185" stroke="#be185d" stroke-width="2"/>
+            <circle cx="-4" cy="-13" r="2" fill="#fff"/>
+          `;
+          break;
+        case 'police_car':
+          inner = `
+            <rect x="-20" y="-2" width="40" height="14" rx="5" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
+            <path d="M-13 -2 L-8 -12 L8 -12 L13 -2 Z" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+            <rect x="-4" y="-16" width="8" height="4" rx="2" fill="#ef4444"/>
+            <circle cx="-11" cy="12" r="5" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+            <circle cx="11" cy="12" r="5" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+            <circle cx="-4" cy="4" r="2" fill="#fff"/>
+            <circle cx="4" cy="4" r="2" fill="#fff"/>
+          `;
+          break;
+        case 'fire_truck':
+          inner = `
+            <rect x="-21" y="-6" width="42" height="18" rx="4" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+            <rect x="6" y="-12" width="13" height="8" rx="2" fill="#fee2e2" stroke="#991b1b" stroke-width="2"/>
+            <line x1="-18" y1="-10" x2="4" y2="-10" stroke="#facc15" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="-12" cy="12" r="5" fill="#1e293b" stroke="#cbd5e1" stroke-width="2"/>
+            <circle cx="12" cy="12" r="5" fill="#1e293b" stroke="#cbd5e1" stroke-width="2"/>
+          `;
+          break;
+        case 'heli':
+          inner = `
+            <line x1="-20" y1="-14" x2="20" y2="-14" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+            <line x1="0" y1="-14" x2="0" y2="-8" stroke="#334155" stroke-width="3"/>
+            <ellipse cx="2" cy="0" rx="15" ry="10" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+            <path d="M-12 0 L-22 -4 L-22 4 Z" fill="#16a34a" stroke="#15803d" stroke-width="1.5"/>
+            <path d="M3 -7 A 8 7 0 0 1 14 1 L3 1 Z" fill="#bae6fd"/>
+            <line x1="-8" y1="13" x2="12" y2="13" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/>
+          `;
+          break;
+        case 'ribbon':
+          inner = `
+            <path d="M0 0 L-18 -12 C-22 -4 -22 4 -18 12 Z" fill="#fb7185" stroke="#be123c" stroke-width="2"/>
+            <path d="M0 0 L18 -12 C22 -4 22 4 18 12 Z" fill="#fb7185" stroke="#be123c" stroke-width="2"/>
+            <circle cx="0" cy="0" r="5.5" fill="#ffe4e6" stroke="#be123c" stroke-width="2"/>
+          `;
+          break;
+        case 'cupcake':
+          inner = `
+            <path d="M-13 2 L-9 16 L9 16 L13 2 Z" fill="#f472b6" stroke="#be185d" stroke-width="2"/>
+            <path d="M-16 2 C-16 -9 16 -9 16 2 Z" fill="#fff1f2" stroke="#fda4af" stroke-width="2"/>
+            <circle cx="0" cy="-10" r="4.5" fill="#ef4444" stroke="#991b1b" stroke-width="1.5"/>
+          `;
+          break;
+        case 'star_gem':
+          inner = `
+            <polygon points="0,-19 5,-6 19,-6 8,3 12,17 0,9 -12,17 -8,3 -19,-6 -5,-6" fill="#fde047" stroke="#ca8a04" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="-3" cy="-3" r="2" fill="#fff"/>
+          `;
+          break;
+        case 'bunny':
+          inner = `
+            <ellipse cx="-6" cy="-14" rx="4" ry="10" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+            <ellipse cx="6" cy="-14" rx="4" ry="10" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+            <ellipse cx="-6" cy="-14" rx="1.8" ry="6" fill="#fbcfe8"/>
+            <ellipse cx="6" cy="-14" rx="1.8" ry="6" fill="#fbcfe8"/>
+            <circle cx="0" cy="3" r="13" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+            <circle cx="-4.5" cy="1" r="1.8" fill="#1e293b"/>
+            <circle cx="4.5" cy="1" r="1.8" fill="#1e293b"/>
+            <circle cx="0" cy="5" r="2" fill="#f472b6"/>
+          `;
+          break;
+        case 'bear':
+          inner = `
+            <circle cx="-10" cy="-9" r="5.5" fill="#d97706" stroke="#78350f" stroke-width="2"/>
+            <circle cx="10" cy="-9" r="5.5" fill="#d97706" stroke="#78350f" stroke-width="2"/>
+            <circle cx="0" cy="2" r="13" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>
+            <ellipse cx="0" cy="5" rx="5.5" ry="4" fill="#fef3c7"/>
+            <circle cx="-4.5" cy="-1" r="1.8" fill="#1e293b"/>
+            <circle cx="4.5" cy="-1" r="1.8" fill="#1e293b"/>
+            <circle cx="0" cy="3.5" r="2" fill="#451a03"/>
+          `;
+          break;
+        case 'icecream':
+          inner = `
+            <polygon points="-10,0 10,0 0,20" fill="#fbbf24" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="0" cy="-5" r="11" fill="#f472b6" stroke="#be185d" stroke-width="2"/>
+            <circle cx="-4" cy="-8" r="2.5" fill="#fbcfe8"/>
+          `;
+          break;
+        case 'balloon':
+          inner = `
+            <path d="M0 10 Q-3 16 2 22" fill="none" stroke="#64748b" stroke-width="1.8"/>
+            <ellipse cx="0" cy="-4" rx="12" ry="15" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+            <ellipse cx="-4" cy="-9" rx="2.5" ry="5" fill="#fca5a5" transform="rotate(-20 -4 -9)"/>
+          `;
+          break;
+        case 'mushroom':
+          inner = `
+            <rect x="-6" y="1" width="12" height="14" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+            <path d="M-17 3 C-17 -14 17 -14 17 3 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+            <circle cx="-7" cy="-4" r="3" fill="#fff"/>
+            <circle cx="6" cy="-5" r="3.5" fill="#fff"/>
+            <circle cx="0" cy="-9" r="2.2" fill="#fff"/>
+          `;
+          break;
+        case 'butterfly':
+          inner = `
+            <ellipse cx="-9" cy="-4" rx="8" ry="6" fill="#38bdf8" stroke="#0369a1" stroke-width="1.8"/>
+            <ellipse cx="9" cy="-4" rx="8" ry="6" fill="#38bdf8" stroke="#0369a1" stroke-width="1.8"/>
+            <ellipse cx="-7" cy="6" rx="6" ry="5" fill="#7dd3fc" stroke="#0369a1" stroke-width="1.8"/>
+            <ellipse cx="7" cy="6" rx="6" ry="5" fill="#7dd3fc" stroke="#0369a1" stroke-width="1.8"/>
+            <rect x="-2" y="-10" width="4" height="20" rx="2" fill="#1e293b"/>
+          `;
+          break;
+        case 'rocket':
+          inner = `
+            <polygon points="-10,6 -17,15 -7,13" fill="#ef4444" stroke="#991b1b" stroke-width="1.5"/>
+            <polygon points="10,6 17,15 7,13" fill="#ef4444" stroke="#991b1b" stroke-width="1.5"/>
+            <path d="M0 -19 C10 -8 10 8 7 14 L-7 14 C-10 8 -10 -8 0 -19 Z" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+            <circle cx="0" cy="-2" r="4.5" fill="#38bdf8" stroke="#0284c7" stroke-width="1.8"/>
+          `;
+          break;
+        case 'clover':
+          inner = `
+            <path d="M0 4 Q2 14 -4 19" fill="none" stroke="#15803d" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="-6" cy="-6" r="6" fill="#22c55e" stroke="#15803d" stroke-width="1.8"/>
+            <circle cx="6" cy="-6" r="6" fill="#22c55e" stroke="#15803d" stroke-width="1.8"/>
+            <circle cx="-6" cy="5" r="6" fill="#22c55e" stroke="#15803d" stroke-width="1.8"/>
+            <circle cx="6" cy="5" r="6" fill="#22c55e" stroke="#15803d" stroke-width="1.8"/>
+          `;
+          break;
+        case 'donut':
+          inner = `
+            <circle cx="0" cy="0" r="15" fill="#f59e0b" stroke="#92400e" stroke-width="2"/>
+            <path d="M-14 -2 A14 14 0 0 1 14 -2 Q10 4 5 0 Q0 5 -5 0 Q-10 4 -14 -2 Z" fill="#ec4899"/>
+            <circle cx="0" cy="0" r="5" fill="#fff" stroke="#92400e" stroke-width="2"/>
+          `;
+          break;
+        case 'gem':
+          inner = `
+            <polygon points="-9,-12 9,-12 17,-2 0,16 -17,-2" fill="#22d3ee" stroke="#0e7490" stroke-width="2" stroke-linejoin="round"/>
+            <polyline points="-17,-2 17,-2" stroke="#cffafe" stroke-width="1.8"/>
+            <polyline points="-9,-12 -4,-2 0,16 4,-2 9,-12" fill="none" stroke="#cffafe" stroke-width="1.5"/>
+          `;
+          break;
+        case 'flower':
+          inner = `
+            <circle cx="0" cy="-10" r="5" fill="#facc15"/>
+            <circle cx="9" cy="-5" r="5" fill="#facc15"/>
+            <circle cx="9" cy="5" r="5" fill="#facc15"/>
+            <circle cx="0" cy="10" r="5" fill="#facc15"/>
+            <circle cx="-9" cy="5" r="5" fill="#facc15"/>
+            <circle cx="-9" cy="-5" r="5" fill="#facc15"/>
+            <circle cx="0" cy="0" r="6.5" fill="#92400e" stroke="#78350f" stroke-width="1.5"/>
+          `;
+          break;
+        case 'duck':
+        default:
+          inner = `
+            <ellipse cx="1" cy="5" rx="13" ry="9" fill="#fde047" stroke="#ca8a04" stroke-width="2"/>
+            <circle cx="-6" cy="-6" r="7.5" fill="#fde047" stroke="#ca8a04" stroke-width="2"/>
+            <polygon points="-13,-6 -19,-4 -13,-2" fill="#f97316"/>
+            <circle cx="-8" cy="-8" r="1.6" fill="#1e293b"/>
+          `;
+          break;
+      }
+
+      return `<g ${hueShift} ${scaleX}>${inner}</g>`;
+    }
+
+    /**
+     * Generates a rich, layered 400x300 SVG background scene based on theme & stage seed
+     */
+    function buildBackdropSVG(theme, rng) {
+      const uid = `${theme.id}_${Math.floor(rng() * 100000)}`;
+      let layers = `
+        <defs>
+          <linearGradient id="sky_${uid}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${theme.sky[0]}"/>
+            <stop offset="55%" stop-color="${theme.sky[1]}"/>
+            <stop offset="100%" stop-color="${theme.sky[2]}"/>
+          </linearGradient>
+          <linearGradient id="ground_${uid}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${theme.ground[0]}"/>
+            <stop offset="100%" stop-color="${theme.ground[1]}"/>
+          </linearGradient>
+        </defs>
+        <!-- Sky -->
+        <rect x="0" y="0" width="400" height="300" fill="url(#sky_${uid})"/>
+      `;
+
+      // Celestial / Sky details
+      if (theme.motif === 'space') {
+        for (let i = 0; i < 32; i++) {
+          const sx = rng() * 400;
+          const sy = rng() * 210;
+          const sr = 0.8 + rng() * 2;
+          layers += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${sr.toFixed(1)}" fill="#fef08a" opacity="${(0.4 + rng() * 0.6).toFixed(2)}"/>`;
+        }
+        layers += `<circle cx="320" cy="55" r="24" fill="#fbbf24" opacity="0.9"/><ellipse cx="320" cy="55" rx="40" ry="8" fill="none" stroke="#fde68a" stroke-width="3" transform="rotate(-18 320 55)"/>`;
+      } else if (theme.motif === 'ocean') {
+        for (let i = 0; i < 18; i++) {
+          const bx = 20 + rng() * 360;
+          const by = 20 + rng() * 220;
+          const br = 2 + rng() * 5;
+          layers += `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${br.toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.55"/>`;
+        }
+      } else {
+        // Fluffy Cartoon Clouds & Sun/Rainbow
+        layers += `<circle cx="52" cy="46" r="22" fill="#fde047" opacity="0.85"/>`;
+        const cloudCoords = [[110, 44, 1], [230, 36, 0.85], [335, 52, 1.1]];
+        cloudCoords.forEach(([cx, cy, sc]) => {
+          layers += `
+            <g transform="translate(${cx},${cy}) scale(${sc})" fill="#ffffff" opacity="0.88">
+              <circle cx="-16" cy="4" r="12"/>
+              <circle cx="0" cy="-2" r="16"/>
+              <circle cx="17" cy="4" r="12"/>
+              <rect x="-16" y="4" width="33" height="12" rx="6"/>
+            </g>
+          `;
+        });
+      }
+
+      // Rolling Hills / Midground Landmarks
+      layers += `
+        <path d="M0 195 Q100 155 210 190 T400 180 L400 300 L0 300 Z" fill="${theme.ground[0]}" opacity="0.75"/>
+        <path d="M0 215 Q140 195 270 218 T400 208 L400 300 L0 300 Z" fill="url(#ground_${uid})"/>
+      `;
+
+      // Motif-specific architectural or scenic landmarks
+      if (theme.motif === 'castle' || theme.motif === 'candy') {
+        // Fairy-tale Princess Castle (Teenieping inspired)
+        layers += `
+          <g transform="translate(200, 145)">
+            <rect x="-46" y="-10" width="92" height="58" rx="4" fill="#fbcfe8" stroke="#f472b6" stroke-width="2"/>
+            <rect x="-56" y="-32" width="22" height="80" rx="3" fill="#f9a8d4" stroke="#ec4899" stroke-width="2"/>
+            <polygon points="-59,-32 -45,-56 -31,-32" fill="#ec4899"/>
+            <rect x="34" y="-32" width="22" height="80" rx="3" fill="#f9a8d4" stroke="#ec4899" stroke-width="2"/>
+            <polygon points="31,-32 45,-56 59,-32" fill="#ec4899"/>
+            <rect x="-18" y="-44" width="36" height="92" rx="4" fill="#fdf2f8" stroke="#ec4899" stroke-width="2"/>
+            <polygon points="-22,-44 0,-74 22,-44" fill="#db2777"/>
+            <path d="M-12 48 L-12 24 A12 12 0 0 1 12 24 L12 48 Z" fill="#be185d"/>
+            <circle cx="0" cy="-22" r="7" fill="#fde047" stroke="#eab308" stroke-width="2"/>
+          </g>
+        `;
+      } else if (theme.motif === 'town') {
+        // Rescue Town (Poli inspired)
+        layers += `
+          <path d="M0 252 Q200 238 400 255 L400 282 Q200 265 0 280 Z" fill="#475569"/>
+          <line x1="15" y1="266" x2="385" y2="268" stroke="#facc15" stroke-width="3" stroke-dasharray="14 12"/>
+          <g transform="translate(115, 165)">
+            <rect x="-35" y="-15" width="70" height="48" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+            <path d="M-38 -15 L0 -36 L38 -15 Z" fill="#0284c7"/>
+            <rect x="-14" y="8" width="28" height="25" rx="3" fill="#38bdf8"/>
+            <circle cx="0" cy="-21" r="6" fill="#facc15"/>
+          </g>
+          <g transform="translate(290, 172)">
+            <rect x="-28" y="-12" width="56" height="42" rx="5" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+            <polygon points="-32,-12 0,-30 32,-12" fill="#ef4444"/>
+            <rect x="-18" y="-2" width="12" height="12" rx="2" fill="#bae6fd"/>
+            <rect x="6" y="-2" width="12" height="12" rx="2" fill="#bae6fd"/>
+          </g>
+        `;
+      } else if (theme.motif === 'sakura' || theme.motif === 'forest' || theme.motif === 'snow') {
+        const treeColor = theme.motif === 'sakura' ? '#f9a8d4' : (theme.motif === 'snow' ? '#e2e8f0' : '#22c55e');
+        const treeStroke = theme.motif === 'sakura' ? '#ec4899' : (theme.motif === 'snow' ? '#94a3b8' : '#15803d');
+        [75, 210, 330].forEach((tx, idx) => {
+          const ty = 175 + (idx % 2) * 12;
+          layers += `
+            <g transform="translate(${tx}, ${ty})">
+              <rect x="-5" y="0" width="10" height="34" rx="3" fill="#92400e"/>
+              <circle cx="-14" cy="-6" r="18" fill="${treeColor}" stroke="${treeStroke}" stroke-width="2"/>
+              <circle cx="14" cy="-6" r="18" fill="${treeColor}" stroke="${treeStroke}" stroke-width="2"/>
+              <circle cx="0" cy="-20" r="22" fill="${treeColor}" stroke="${treeStroke}" stroke-width="2"/>
+            </g>
+          `;
+        });
+      } else if (theme.motif === 'amusement_park') {
+        // Ferris Wheel
+        layers += `
+          <g transform="translate(275, 135)">
+            <circle cx="0" cy="0" r="46" fill="none" stroke="#f43f5e" stroke-width="3.5"/>
+            <circle cx="0" cy="0" r="32" fill="none" stroke="#fbbf24" stroke-width="2"/>
+            <line x1="-46" y1="0" x2="46" y2="0" stroke="#94a3b8" stroke-width="1.5"/>
+            <line x1="0" y1="-46" x2="0" y2="46" stroke="#94a3b8" stroke-width="1.5"/>
+            <line x1="-32" y1="-32" x2="32" y2="32" stroke="#94a3b8" stroke-width="1.5"/>
+            <line x1="-32" y1="32" x2="32" y2="-32" stroke="#94a3b8" stroke-width="1.5"/>
+            <polyline points="-24,62 0,0 24,62" fill="none" stroke="#475569" stroke-width="4"/>
+          </g>
+        `;
+      } else if (theme.motif === 'ocean') {
+        // Seaweed & Coral
+        [55, 150, 260, 355].forEach((cx, i) => {
+          layers += `<path d="M${cx} 245 Q${cx - 10} 215 ${cx + 5} 195 Q${cx + 15} 175 ${cx} 155" fill="none" stroke="${i % 2 === 0 ? '#10b981' : '#f472b6'}" stroke-width="6" stroke-linecap="round"/>`;
+        });
+      } else if (theme.motif === 'beach') {
+        // Ocean wave + Palm tree
+        layers += `<rect x="0" y="185" width="400" height="35" fill="#38bdf8" opacity="0.75"/>`;
+        layers += `
+          <g transform="translate(80, 175)">
+            <path d="M0 45 Q-8 15 4 -15" fill="none" stroke="#92400e" stroke-width="7" stroke-linecap="round"/>
+            <ellipse cx="-14" cy="-16" rx="18" ry="6" fill="#22c55e" transform="rotate(-20 -14 -16)"/>
+            <ellipse cx="18" cy="-16" rx="18" ry="6" fill="#22c55e" transform="rotate(20 18 -16)"/>
+          </g>
+        `;
+      }
+
+      // Decorative foreground grass tufts / pebbles / sparkles
+      for (let i = 0; i < 14; i++) {
+        const dx = 18 + rng() * 364;
+        const dy = 215 + rng() * 72;
+        if (theme.motif === 'space') {
+          layers += `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="${(3 + rng() * 4).toFixed(1)}" fill="#312e81" opacity="0.45"/>`;
+        } else {
+          layers += `<path d="M${dx.toFixed(1)} ${dy.toFixed(1)} l-3 -6 m3 6 l0 -7 m3 7 l3 -6" stroke="#15803d" stroke-width="1.6" stroke-linecap="round" opacity="0.45"/>`;
+        }
+      }
+
+      return layers;
+    }
+
+    /**
+     * ============================================================================
+     * 5. STAGE GENERATOR (100 Stages, Alternating Modes, Scaling Difficulty)
+     * ============================================================================
+     */
+    function getDifficultyTier(stage) {
+      if (stage <= 20) return { label: '초급', count: stage <= 8 ? 3 : 4, scale: 1.05, decoys: 4 };
+      if (stage <= 40) return { label: '중급 1', count: 5, scale: 0.92, decoys: 7 };
+      if (stage <= 60) return { label: '중급 2', count: 6, scale: 0.84, decoys: 10 };
+      if (stage <= 80) return { label: '고급', count: 7, scale: 0.76, decoys: 13 };
+      return { label: '마스터', count: stage >= 95 ? 9 : 8, scale: 0.68, decoys: 16 };
+    }
+
+    function generateStageData(stageNum) {
+      const rng = createRNG(stageNum * 7919 + 1337);
+      const isHiddenObject = stageNum % 2 === 1; // Odd = Hidden Object, Even = Spot the Difference
+      const theme = WORLD_THEMES[(stageNum - 1) % WORLD_THEMES.length];
+      const diff = getDifficultyTier(stageNum);
+
+      // Generate non-overlapping grid-jittered coordinates inside 400x300 canvas
+      const totalSlots = diff.count + diff.decoys;
+      const cols = 6;
+      const rows = 4;
+      const cellW = 350 / cols;
+      const cellH = 235 / rows;
+      const candidateSpots = [];
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const jitterX = (rng() - 0.5) * (cellW * 0.52);
+          const jitterY = (rng() - 0.5) * (cellH * 0.52);
+          candidateSpots.push({
+            x: Math.round(35 + c * cellW + cellW / 2 + jitterX),
+            y: Math.round(42 + r * cellH + cellH / 2 + jitterY)
+          });
+        }
+      }
+
+      // Shuffle spots
+      for (let i = candidateSpots.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [candidateSpots[i], candidateSpots[j]] = [candidateSpots[j], candidateSpots[i]];
+      }
+
+      // Shuffle item catalog
+      const shuffledCatalog = [...ITEM_CATALOG];
+      for (let i = shuffledCatalog.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [shuffledCatalog[i], shuffledCatalog[j]] = [shuffledCatalog[j], shuffledCatalog[i]];
+      }
+
+      const backdropSVG = buildBackdropSVG(theme, rng);
+      const targets = [];
+      const decoys = [];
+
+      if (isHiddenObject) {
+        // Hidden Object: distinct target items + extra visual clutter decoys
+        for (let i = 0; i < diff.count; i++) {
+          const item = shuffledCatalog[i % shuffledCatalog.length];
+          const spot = candidateSpots[i];
+          const rot = Math.round((rng() - 0.5) * (stageNum > 40 ? 50 : 20));
+          const opacity = stageNum > 60 ? (0.78 + rng() * 0.22).toFixed(2) : '1';
+          targets.push({
+            uid: `t_${i}`,
+            itemId: item.id,
+            name: item.name,
+            emoji: item.emoji,
+            x: spot.x,
+            y: spot.y,
+            scale: diff.scale,
+            rot,
+            opacity,
+            found: false
+          });
+        }
+        for (let d = 0; d < diff.decoys && (diff.count + d) < candidateSpots.length; d++) {
+          const item = shuffledCatalog[(diff.count + d) % shuffledCatalog.length];
+          const spot = candidateSpots[diff.count + d];
+          decoys.push({
+            itemId: item.id,
+            x: spot.x,
+            y: spot.y,
+            scale: diff.scale * (0.85 + rng() * 0.3),
+            rot: Math.round((rng() - 0.5) * 40),
+            variant: Math.floor(rng() * 3)
+          });
+        }
+      } else {
+        // Spot the Difference: shared items on both sides + `diff.count` modified items on Right side
+        const sharedCount = Math.min(candidateSpots.length - diff.count, 8 + Math.floor(stageNum / 15));
+        for (let i = 0; i < diff.count; i++) {
+          const item = shuffledCatalog[i % shuffledCatalog.length];
+          const spot = candidateSpots[i];
+          // Difference type: 'missing' (disappears on right), 'color' (hue shift), or 'flip' (mirrored)
+          const diffTypes = stageNum <= 25 ? ['missing', 'color'] : ['missing', 'color', 'flip'];
+          const diffType = diffTypes[Math.floor(rng() * diffTypes.length)];
+          targets.push({
+            uid: `d_${i}`,
+            itemId: item.id,
+            name: `${item.name} (${diffType === 'missing' ? '사라짐' : diffType === 'color' ? '색깔 다름' : '방향 반대'})`,
+            emoji: item.emoji,
+            x: spot.x,
+            y: spot.y,
+            scale: diff.scale,
+            rot: 0,
+            diffType,
+            found: false
+          });
+        }
+        for (let s = 0; s < sharedCount; s++) {
+          const item = shuffledCatalog[(diff.count + s) % shuffledCatalog.length];
+          const spot = candidateSpots[diff.count + s];
+          decoys.push({
+            itemId: item.id,
+            x: spot.x,
+            y: spot.y,
+            scale: diff.scale * (0.88 + rng() * 0.25),
+            rot: Math.round((rng() - 0.5) * 24),
+            variant: 0
+          });
+        }
+      }
+
+      return {
+        stageNum,
+        mode: isHiddenObject ? 'hidden' : 'spot',
+        theme,
+        diff,
+        backdropSVG,
+        targets,
+        decoys
+      };
+    }
+
+    /**
+     * ============================================================================
+     * 6. ELEMENTARY GRADE 2~3 MATH PROBLEM GENERATOR (2 Questions per Hint)
+     * ============================================================================
+     */
+    function generateGrade23MathProblem() {
+      const type = Math.floor(Math.random() * 5);
+
+      if (type === 0) {
+        // 2-digit + 2-digit with carrying (Grade 2)
+        const a = 25 + Math.floor(Math.random() * 64);
+        const b = 16 + Math.floor(Math.random() * 59);
+        return {
+          category: '초등 2학년 · 받아올림 덧셈',
+          question: `${a} + ${b} = ?`,
+          answer: a + b
+        };
+      } else if (type === 1) {
+        // 3-digit - 2-digit with borrowing (Grade 2~3)
+        const a = 112 + Math.floor(Math.random() * 85);
+        const b = 27 + Math.floor(Math.random() * 68);
+        return {
+          category: '초등 2~3학년 · 받아내림 뺄셈',
+          question: `${a} - ${b} = ?`,
+          answer: a - b
+        };
+      } else if (type === 2) {
+        // Multiplication table or 2-digit x 1-digit (Grade 2~3)
+        const isTwoDigit = Math.random() > 0.5;
+        if (isTwoDigit) {
+          const a = 12 + Math.floor(Math.random() * 14);
+          const b = 3 + Math.floor(Math.random() * 6);
+          return {
+            category: '초등 3학년 · 두 자리 수 곱셈',
+            question: `${a} × ${b} = ?`,
+            answer: a * b
+          };
+        } else {
+          const a = 4 + Math.floor(Math.random() * 6);
+          const b = 4 + Math.floor(Math.random() * 6);
+          return {
+            category: '초등 2학년 · 곱셈구구',
+            question: `${a} × ${b} = ?`,
+            answer: a * b
+          };
+        }
+      } else if (type === 3) {
+        // Division / Sharing Word Problem (Grade 3)
+        const people = 3 + Math.floor(Math.random() * 6); // 3..8
+        const each = 4 + Math.floor(Math.random() * 7);   // 4..10
+        const total = people * each;
+        const items = ['딸기', '사탕', '연필', '구슬', '초콜릿'];
+        const item = items[Math.floor(Math.random() * items.length)];
+        return {
+          category: '초등 3학년 · 똑같이 나누기',
+          question: `${item} ${total}개를 ${people}명이 똑같이 나누어 가지면 한 명당 몇 개일까요?`,
+          answer: each
+        };
+      } else {
+        // Missing number □ equation (Grade 2~3)
+        const x = 18 + Math.floor(Math.random() * 45);
+        const add = 19 + Math.floor(Math.random() * 38);
+        const sum = x + add;
+        return {
+          category: '초등 2~3학년 · □의 값 구하기',
+          question: `□ + ${add} = ${sum} 일 때,\n□에 알맞은 수는 무엇일까요?`,
+          answer: x
+        };
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 7. APPLICATION STATE & RENDERING CONTROLLER
+     * ============================================================================
+     */
+    const STORAGE_KEY = 'teenie_poli_find_spot_v1';
+    let appState = {
+      currentStage: 1,
+      unlockedStage: 1,
+      clearedStages: [],
+      stageData: null,
+      activeHintTargetUid: null,
+      mathSession: {
+        step: 1,
+        problems: []
+      }
+    };
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.currentStage) appState.currentStage = Math.min(100, Math.max(1, parsed.currentStage));
+          if (parsed.unlockedStage) appState.unlockedStage = Math.min(100, Math.max(1, parsed.unlockedStage));
+          if (Array.isArray(parsed.clearedStages)) appState.clearedStages = parsed.clearedStages;
+        }
+      } catch (e) {
+        console.warn('Progress load fallback:', e);
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          currentStage: appState.currentStage,
+          unlockedStage: appState.unlockedStage,
+          clearedStages: appState.clearedStages
+        }));
+      } catch (e) {
+        console.warn('Progress save fallback:', e);
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(text, emoji = '😊', bgClass = 'bg-slate-800/90') {
+      const banner = document.getElementById('toast-banner');
+      const content = document.getElementById('toast-content');
+      document.getElementById('toast-text').textContent = text;
+      content.firstElementChild.textContent = emoji;
+      content.className = `${bgClass} text-white font-bold text-sm sm:text-base px-4 py-2 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap`;
+      banner.classList.remove('opacity-0', '-translate-y-2');
+      banner.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('opacity-0', '-translate-y-2');
+        banner.classList.remove('opacity-100', 'translate-y-0');
+      }, 1700);
+    }
+
+    function startStage(stageNum) {
+      appState.currentStage = stageNum;
+      appState.activeHintTargetUid = null;
+      appState.stageData = generateStageData(stageNum);
+      saveProgress();
+      renderStageUI();
+    }
+
+    function renderStageUI() {
+      const data = appState.stageData;
+      const isHidden = data.mode === 'hidden';
+
+      // Header Updates
+      document.getElementById('header-stage-num').textContent = `${data.stageNum}단계`;
+      const modeBadge = document.getElementById('header-mode-badge');
+      modeBadge.textContent = isHidden ? '🔍 숨은그림찾기' : '👀 다른그림찾기';
+      modeBadge.className = isHidden
+        ? 'text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 shrink-0'
+        : 'text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700 shrink-0';
+
+      document.getElementById('header-diff-badge').textContent = data.diff.label;
+      document.getElementById('header-theme-title').textContent = data.theme.name;
+
+      // Instruction Banner
+      document.getElementById('guide-icon').textContent = isHidden ? '🧚‍♀️' : '🚓';
+      document.getElementById('guide-text').textContent = isHidden
+        ? '아래 목록에 있는 숨은 그림을 그림 속에서 찾아 터치하세요!'
+        : '왼쪽과 오른쪽 그림을 비교해서 서로 다른 부분을 터치하세요!';
+
+      // Toggle Single vs Dual Containers
+      const singleBox = document.getElementById('single-scene-container');
+      const dualBox = document.getElementById('dual-scene-container');
+
+      if (isHidden) {
+        singleBox.classList.remove('hidden');
+        dualBox.classList.add('hidden');
+        renderHiddenObjectSVG();
+      } else {
+        singleBox.classList.add('hidden');
+        dualBox.classList.remove('hidden');
+        renderSpotDifferenceSVGs();
+      }
+
+      updateProgressAndTray();
+    }
+
+    function renderHiddenObjectSVG() {
+      const data = appState.stageData;
+      let itemsMarkup = '';
+
+      // Render decoys first
+      data.decoys.forEach(dec => {
+        itemsMarkup += `
+          <g transform="translate(${dec.x}, ${dec.y}) rotate(${dec.rot}) scale(${dec.scale})">
+            ${renderItemSVG(dec.itemId, dec.variant)}
+          </g>
+        `;
+      });
+
+      // Render hidden targets
+      data.targets.forEach(t => {
+        const isHinted = appState.activeHintTargetUid === t.uid && !t.found;
+        itemsMarkup += `
+          <g class="target-node cursor-pointer" data-uid="${t.uid}" transform="translate(${t.x}, ${t.y})" opacity="${t.opacity}">
+            <g transform="rotate(${t.rot}) scale(${t.scale})">
+              ${renderItemSVG(t.itemId, 0)}
+            </g>
+            <!-- Invisible Generous Mobile Hitbox -->
+            <circle cx="0" cy="0" r="26" fill="transparent" />
+            ${t.found ? `
+              <circle cx="0" cy="0" r="22" fill="rgba(16, 185, 129, 0.22)" stroke="#10b981" stroke-width="3.5" class="anim-pop"/>
+              <path d="M-8 0 L-2 6 L9 -7" fill="none" stroke="#059669" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            ` : ''}
+            ${isHinted ? `
+              <circle cx="0" cy="0" r="27" fill="rgba(251, 191, 36, 0.25)" stroke="#f59e0b" stroke-width="4" stroke-dasharray="6 4" class="anim-hint"/>
+            ` : ''}
+          </g>
+        `;
+      });
+
+      const svgHTML = `
+        <svg viewBox="0 0 400 300" class="w-full h-full block select-none" id="svg-single">
+          ${data.backdropSVG}
+          ${itemsMarkup}
+        </svg>
+      `;
+
+      const host = document.getElementById('svg-host-single');
+      host.innerHTML = svgHTML;
+      attachSceneListeners(host.querySelector('svg'));
+    }
+
+    function renderSpotDifferenceSVGs() {
+      const data = appState.stageData;
+
+      function buildSide(isRightSide) {
+        let markup = '';
+
+        // Shared items on both images
+        data.decoys.forEach(dec => {
+          markup += `
+            <g transform="translate(${dec.x}, ${dec.y}) rotate(${dec.rot}) scale(${dec.scale})">
+              ${renderItemSVG(dec.itemId, dec.variant)}
+            </g>
+          `;
+        });
+
+        // Difference targets
+        data.targets.forEach(t => {
+          const isHinted = appState.activeHintTargetUid === t.uid && !t.found;
+          let itemGraphic = '';
+
+          if (!isRightSide) {
+            // Left image always shows original item
+            itemGraphic = renderItemSVG(t.itemId, 0);
+          } else {
+            // Right image applies the difference
+            if (t.diffType === 'missing') {
+              itemGraphic = ''; // Missing on right side!
+            } else if (t.diffType === 'color') {
+              itemGraphic = renderItemSVG(t.itemId, 1); // Hue shifted
+            } else if (t.diffType === 'flip') {
+              itemGraphic = renderItemSVG(t.itemId, 3); // Horizontally mirrored
+            }
+          }
+
+          markup += `
+            <g class="target-node cursor-pointer" data-uid="${t.uid}" transform="translate(${t.x}, ${t.y})">
+              <g transform="scale(${t.scale})">
+                ${itemGraphic}
+              </g>
+              <circle cx="0" cy="0" r="27" fill="transparent" />
+              ${t.found ? `
+                <circle cx="0" cy="0" r="22" fill="rgba(236, 72, 153, 0.2)" stroke="#ec4899" stroke-width="3.5" class="anim-pop"/>
+              ` : ''}
+              ${isHinted ? `
+                <circle cx="0" cy="0" r="27" fill="rgba(251, 191, 36, 0.25)" stroke="#f59e0b" stroke-width="4" stroke-dasharray="6 4" class="anim-hint"/>
+              ` : ''}
+            </g>
+          `;
+        });
+
+        return `
+          <svg viewBox="0 0 400 300" class="w-full h-full block select-none">
+            ${data.backdropSVG}
+            ${markup}
+          </svg>
+        `;
+      }
+
+      const leftHost = document.getElementById('svg-host-left');
+      const rightHost = document.getElementById('svg-host-right');
+      leftHost.innerHTML = buildSide(false);
+      rightHost.innerHTML = buildSide(true);
+
+      attachSceneListeners(leftHost.querySelector('svg'));
+      attachSceneListeners(rightHost.querySelector('svg'));
+    }
+
+    function attachSceneListeners(svgEl) {
+      if (!svgEl) return;
+
+      svgEl.addEventListener('click', (e) => {
+        const targetGroup = e.target.closest('.target-node');
+        if (targetGroup) {
+          const uid = targetGroup.getAttribute('data-uid');
+          handleTargetFound(uid);
+        } else {
+          // Missed tap feedback
+          SoundFX.miss();
+          svgEl.parentElement.classList.remove('anim-wobble');
+          void svgEl.parentElement.offsetWidth; // trigger reflow
+          svgEl.parentElement.classList.add('anim-wobble');
+          showToast('여기가 아니에요! 그림을 자세히 살펴보세요 😊', '🔍', 'bg-rose-500/95');
+        }
+      });
+    }
+
+    function handleTargetFound(uid) {
+      const data = appState.stageData;
+      const target = data.targets.find(t => t.uid === uid);
+      if (!target || target.found) return;
+
+      target.found = true;
+      if (appState.activeHintTargetUid === uid) {
+        appState.activeHintTargetUid = null;
+      }
+
+      SoundFX.find();
+      showToast(`찾았다! [${target.name}]`, '🎉', 'bg-emerald-600/95');
+
+      // Re-render scenes & tray
+      if (data.mode === 'hidden') {
+        renderHiddenObjectSVG();
+      } else {
+        renderSpotDifferenceSVGs();
+      }
+      updateProgressAndTray();
+
+      // Check Stage Clear
+      const allFound = data.targets.every(t => t.found);
+      if (allFound) {
+        setTimeout(onStageCleared, 550);
+      }
+    }
+
+    function updateProgressAndTray() {
+      const data = appState.stageData;
+      const foundCount = data.targets.filter(t => t.found).length;
+      const totalCount = data.targets.length;
+
+      document.getElementById('header-progress').textContent = `${foundCount} / ${totalCount}`;
+
+      const trayTitle = document.getElementById('tray-title');
+      const tray = document.getElementById('target-tray');
+
+      if (data.mode === 'hidden') {
+        trayTitle.innerHTML = `<span>🎯</span> 찾을 숨은 그림 (${foundCount}/${totalCount})`;
+        tray.innerHTML = data.targets.map(t => `
+          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl border-2 transition-all ${
+            t.found
+              ? 'bg-emerald-50 border-emerald-300 text-emerald-700 line-through opacity-65'
+              : 'bg-pink-50/70 border-pink-200 text-slate-700 shadow-sm'
+          }">
+            <span class="text-lg sm:text-xl">${t.emoji}</span>
+            <span class="font-bold text-xs sm:text-sm">${t.name}</span>
+            ${t.found ? '<span class="text-xs font-black text-emerald-600">✔</span>' : ''}
+          </div>
+        `).join('');
+      } else {
+        trayTitle.innerHTML = `<span>👀</span> 다른 곳 찾기 체크 (${foundCount}/${totalCount})`;
+        tray.innerHTML = data.targets.map((t, idx) => `
+          <div class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl border-2 font-jua text-sm sm:text-base transition-all ${
+            t.found
+              ? 'bg-pink-500 border-pink-600 text-white shadow-sm'
+              : 'bg-slate-100 border-slate-200 text-slate-400'
+          }">
+            <span>${t.found ? '⭐' : '❓'}</span>
+            <span>${idx + 1}번 ${t.found ? '완료!' : '찾는 중'}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function onStageCleared() {
+      SoundFX.clear();
+      const stage = appState.currentStage;
+      if (!appState.clearedStages.includes(stage)) {
+        appState.clearedStages.push(stage);
+      }
+      if (stage < 100 && appState.unlockedStage <= stage) {
+        appState.unlockedStage = stage + 1;
+      }
+      saveProgress();
+
+      const isHidden = appState.stageData.mode === 'hidden';
+      document.getElementById('clear-title').textContent = `${stage}단계 클리어!`;
+      document.getElementById('clear-subtitle').textContent = isHidden
+        ? '숨어있던 보물들을 모두 찾아냈어요! 정말 대단해요!'
+        : '매의 눈으로 다른 부분을 모두 찾아냈어요! 최고예요!';
+      document.getElementById('clear-stat-stage').textContent = `${stage} / 100 단계`;
+
+      const nextStage = stage < 100 ? stage + 1 : 1;
+      const nextModeLabel = nextStage % 2 === 1 ? '🔍 숨은그림찾기' : '👀 다른그림찾기';
+      document.getElementById('clear-next-mode').textContent = stage < 100
+        ? `${nextStage}단계 (${nextModeLabel})`
+        : '🎊 100단계 완전 정복!';
+
+      const modal = document.getElementById('clear-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    /**
+     * ============================================================================
+     * 8. MATH QUIZ HINT FLOW (2 Elementary Grade 2~3 Questions)
+     * ============================================================================
+     */
+    function openMathHintModal() {
+      const unfound = appState.stageData.targets.filter(t => !t.found);
+      if (unfound.length === 0) return;
+
+      SoundFX.click();
+      appState.mathSession = {
+        step: 1,
+        problems: [generateGrade23MathProblem(), generateGrade23MathProblem()]
+      };
+
+      renderMathQuestion();
+      const modal = document.getElementById('math-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('math-answer-input').focus(), 100);
+    }
+
+    function renderMathQuestion() {
+      const { step, problems } = appState.mathSession;
+      const prob = problems[step - 1];
+
+      const s1 = document.getElementById('math-step-1');
+      const s2 = document.getElementById('math-step-2');
+
+      if (step === 1) {
+        s1.className = 'px-4 py-1.5 rounded-full font-jua text-sm bg-amber-500 text-white shadow';
+        s2.className = 'px-4 py-1.5 rounded-full font-jua text-sm bg-slate-100 text-slate-400';
+      } else {
+        s1.className = 'px-4 py-1.5 rounded-full font-jua text-sm bg-emerald-500 text-white';
+        s2.className = 'px-4 py-1.5 rounded-full font-jua text-sm bg-amber-500 text-white shadow';
+      }
+
+      document.getElementById('math-category-tag').textContent = prob.category;
+      document.getElementById('math-question-text').textContent = prob.question;
+      document.getElementById('math-answer-input').value = '';
+      document.getElementById('math-feedback').textContent = '';
+    }
+
+    function handleMathSubmit(e) {
+      e.preventDefault();
+      const inputEl = document.getElementById('math-answer-input');
+      const userVal = parseInt(inputEl.value, 10);
+      const { step, problems } = appState.mathSession;
+      const currentProb = problems[step - 1];
+
+      if (isNaN(userVal)) return;
+
+      if (userVal === currentProb.answer) {
+        SoundFX.find();
+        if (step === 1) {
+          appState.mathSession.step = 2;
+          renderMathQuestion();
+          document.getElementById('math-feedback').className = 'text-center text-sm font-bold min-h-[20px] text-emerald-600';
+          document.getElementById('math-feedback').textContent = '정답이에요! 마지막 2번 문제도 풀어볼까요? 🎉';
+          inputEl.focus();
+        } else {
+          // Both 2 questions solved! Grant Hint!
+          closeMathModal();
+          grantVisualHint();
+        }
+      } else {
+        SoundFX.miss();
+        document.getElementById('math-feedback').className = 'text-center text-sm font-bold min-h-[20px] text-rose-500';
+        document.getElementById('math-feedback').textContent = '아쉬워요! 다시 한 번 차근차근 계산해 보세요 💪';
+        inputEl.select();
+      }
+    }
+
+    function closeMathModal() {
+      const modal = document.getElementById('math-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function grantVisualHint() {
+      const unfound = appState.stageData.targets.filter(t => !t.found);
+      if (unfound.length === 0) return;
+
+      const chosen = unfound[0];
+      appState.activeHintTargetUid = chosen.uid;
+      SoundFX.hint();
+
+      if (appState.stageData.mode === 'hidden') {
+        renderHiddenObjectSVG();
+      } else {
+        renderSpotDifferenceSVGs();
+      }
+
+      showToast(`힌트 도착! 반짝이는 동그라미 안을 터치해보세요! 💡`, '✨', 'bg-amber-500/95');
+    }
+
+    /**
+     * ============================================================================
+     * 9. STAGE SELECT MODAL (1 ~ 100)
+     * ============================================================================
+     */
+    let activeRange = '1-20';
+
+    function openStageModal() {
+      SoundFX.click();
+      // Auto-select tab containing current stage
+      const s = appState.currentStage;
+      if (s <= 20) activeRange = '1-20';
+      else if (s <= 40) activeRange = '21-40';
+      else if (s <= 60) activeRange = '41-60';
+      else if (s <= 80) activeRange = '61-80';
+      else activeRange = '81-100';
+
+      renderStageGrid();
+      const modal = document.getElementById('stage-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeStageModal() {
+      const modal = document.getElementById('stage-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderStageGrid() {
+      document.querySelectorAll('.stage-tab').forEach(btn => {
+        if (btn.dataset.range === activeRange) {
+          btn.className = 'stage-tab px-3 py-1.5 rounded-xl font-jua text-sm bg-purple-600 text-white shrink-0 shadow';
+        } else {
+          btn.className = 'stage-tab px-3 py-1.5 rounded-xl font-jua text-sm bg-white text-slate-600 shrink-0 border border-purple-100';
+        }
+      });
+
+      const [start, end] = activeRange.split('-').map(Number);
+      const grid = document.getElementById('stage-grid');
+      let html = '';
+
+      for (let i = start; i <= end; i++) {
+        const isCleared = appState.clearedStages.includes(i);
+        const isCurrent = appState.currentStage === i;
+        const isOdd = i % 2 === 1;
+
+        html += `
+          <button data-stage="${i}" class="stage-item-btn btn-3d flex flex-col items-center justify-center p-2.5 rounded-2xl border-2 transition-all ${
+            isCurrent
+              ? 'bg-gradient-to-br from-pink-500 to-rose-500 border-pink-600 text-white shadow-md'
+              : isCleared
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                : 'bg-slate-50 hover:bg-purple-50 border-slate-200 text-slate-700'
+          }">
+            <span class="text-xs opacity-85">${isOdd ? '🔍 숨은그림' : '👀 다른그림'}</span>
+            <span class="font-jua text-lg sm:text-xl leading-tight my-0.5">${i}단계</span>
+            <span class="text-xs font-bold">${isCleared ? '⭐ 완료' : (isCurrent ? '진행중' : '도전')}</span>
+          </button>
+        `;
+      }
+
+      grid.innerHTML = html;
+      grid.querySelectorAll('.stage-item-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetStage = Number(btn.dataset.stage);
+          SoundFX.click();
+          closeStageModal();
+          startStage(targetStage);
+        });
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 10. EVENT BINDINGS & INITIALIZATION
+     * ============================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadProgress();
+      startStage(appState.currentStage);
+
+      // Header Buttons
+      document.getElementById('btn-hint').addEventListener('click', openMathHintModal);
+      document.getElementById('btn-stage-select').addEventListener('click', openStageModal);
+      document.getElementById('btn-reset-stage').addEventListener('click', () => {
+        SoundFX.click();
+        startStage(appState.currentStage);
+        showToast('단계를 처음부터 다시 시작합니다!', '🔄');
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', (e) => {
+        const muted = SoundFX.toggleMute();
+        e.currentTarget.textContent = muted ? '🔇' : '🔊';
+      });
+
+      // Math Modal Controls
+      document.getElementById('btn-close-math').addEventListener('click', closeMathModal);
+      document.getElementById('math-form').addEventListener('submit', handleMathSubmit);
+
+      // Clear Modal Controls
+      document.getElementById('btn-next-stage').addEventListener('click', () => {
+        SoundFX.click();
+        const modal = document.getElementById('clear-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        const next = appState.currentStage < 100 ? appState.currentStage + 1 : 1;
+        startStage(next);
+      });
+
+      document.getElementById('btn-clear-stages').addEventListener('click', () => {
+        const modal = document.getElementById('clear-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        openStageModal();
+      });
+
+      // Stage Select Modal Controls
+      document.getElementById('btn-close-stage').addEventListener('click', closeStageModal);
+      document.querySelectorAll('.stage-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          SoundFX.click();
+          activeRange = tab.dataset.range;
+          renderStageGrid();
+        });
+      });
+    });
+  </script>
+</body>
+</html>
